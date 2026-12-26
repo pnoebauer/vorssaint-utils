@@ -374,3 +374,13 @@ struct FinderNewFileReplayGuard {
         return true
     }
 }
+
+#if VORSSAINT_DEVELOPMENT
+extension FinderNewFileRequest {
+    static func isWindowFolder(_ url: URL) -> Bool {
+        guard isLocalDirectoryURL(url),
+              let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]) else { return false }
+        return values.isDirectory == true && values.isPackage == false
+    }
+}
+#endif

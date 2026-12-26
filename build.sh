@@ -395,6 +395,7 @@ if (( TEST )); then
         Sources/Vorssaint/Core/FinderNewFileSupport.swift
         Sources/FinderNewFileExtension/FinderNewFileExtension.swift
         Sources/Vorssaint/Services/Finder/FinderNewFileCreator.swift
+        Sources/Vorssaint/Services/Finder/FinderWindowPlacement.swift
         Sources/Vorssaint/Core/CommandBarStrings.swift
         Sources/Vorssaint/Core/FeedbackStrings.swift
         Sources/Vorssaint/Core/RadialMenuStrings.swift

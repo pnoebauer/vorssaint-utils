@@ -39,6 +39,30 @@ final class FinderNewFileExtension: FIFinderSync {
     }
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
+#if VORSSAINT_DEVELOPMENT
+        let menu = newFileMenu(for: menuKind)
+        guard menuKind == .contextualMenuForItems,
+              let items = FIFinderSyncController.default().selectedItemURLs(), items.count == 1,
+              let folder = items.first, FinderNewFileRequest.isWindowFolder(folder),
+              nextTag < Int.max else { return menu }
+        let item = NSMenuItem(title: "Open in New Finder Window", action: #selector(openWindow(_:)), keyEquivalent: "")
+        let dark = NSApplication.shared.effectiveAppearance
+            .bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        item.image = Self.menuImage("macwindow.badge.plus", dark: dark)
+        item.target = self
+        item.tag = nextTag
+        nextTag += 1
+        if windowFolders.count >= 256 { windowFolders.removeAll() }
+        windowFolders[item.tag] = folder
+        let result = menu ?? NSMenu()
+        result.insertItem(item, at: 0)
+        return result
+#else
+        return newFileMenu(for: menuKind)
+#endif
+    }
+
+    private func newFileMenu(for menuKind: FIMenuKind) -> NSMenu? {
         let controller = FIFinderSyncController.default()
         guard let snapshot = FinderNewFileExchange.snapshot(), snapshot.enabled, !snapshot.entries.isEmpty else { return nil }
         let directory = Self.destination(for: menuKind, snapshot: snapshot,
@@ -110,6 +134,20 @@ final class FinderNewFileExtension: FIFinderSync {
         }
     }
 
+#if VORSSAINT_DEVELOPMENT
+    // Finder preserves tags when it copies menus. Remember the original click.
+    private var windowFolders: [Int: URL] = [:]
+
+    @objc private func openWindow(_ item: NSMenuItem) {
+        guard let folder = windowFolders.removeValue(forKey: item.tag) else { return }
+        var parts = URLComponents()
+        parts.scheme = FinderNewFileRequest.scheme
+        parts.host = "window"
+        parts.path = folder.path
+        if let url = parts.url { sendToHost(url) }
+    }
+#endif
+
     @objc private func create(_ item: NSMenuItem) {
         guard let action = actions.removeValue(forKey: item.tag) else { return }
         guard let snapshot = FinderNewFileExchange.snapshot(), snapshot.enabled,
@@ -123,6 +161,10 @@ final class FinderNewFileExtension: FIFinderSync {
         guard request.isValid() else { return }
         guard let url = request.url else { return }
 
+        sendToHost(url)
+    }
+
+    private func sendToHost(_ url: URL) {
         let appURL = Bundle.main.bundleURL.deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         guard appURL.pathExtension == "app" else { return }

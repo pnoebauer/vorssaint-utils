@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     // MARK: - Lifecycle
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        #if VORSSAINT_DEVELOPMENT
+        if FinderWindowService.handleOpenURLs(urls) { return }
+        #endif
         FinderNewFileService.handleOpenURLs(urls)
     }
 
